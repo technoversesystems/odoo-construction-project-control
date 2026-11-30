@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_form_construction" model="ir.ui.view">
+        <field name="name">project.project.form.construction</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button class="oe_stat_button" type="object" name="action_view_phases" icon="fa-sitemap" invisible="not is_construction">
+                    <field name="phase_count" widget="statinfo" string="Phases"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Construction" name="construction">
+                    <group>
+                        <group>
+                            <field name="is_construction"/>
+                            <field name="site_code" invisible="not is_construction"/>
+                            <field name="site_stage" invisible="not is_construction"/>
+                            <field name="site_engineer_id" invisible="not is_construction"/>
+                            <field name="consultant_id" invisible="not is_construction"/>
+                        </group>
+                        <group invisible="not is_construction">
+                            <field name="contract_value"/>
+                            <field name="contract_ref"/>
+                            <field name="site_progress" widget="progressbar"/>
+                            <field name="site_address"/>
+                            <label for="latitude" string="GPS"/>
+                            <div class="d-flex gap-2"><field name="latitude" placeholder="Latitude"/><field name="longitude" placeholder="Longitude"/></div>
+                            <field name="map_url" widget="url" text="Open in Google Maps" invisible="not map_url"/>
+                        </group>
+                    </group>
+                    <field name="phase_ids" invisible="not is_construction" context="{'default_project_id': id}">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="weight"/>
+                            <field name="progress_mode"/>
+                            <field name="manual_progress" readonly="progress_mode != 'manual'"/>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="state"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="task_form_phase" model="ir.ui.view">
+        <field name="name">project.task.form.phase</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <field name="project_id" position="after">
+                <field name="phase_id" invisible="not project_id"/>
+            </field>
+        </field>
+    </record>
+    <record id="site_list" model="ir.ui.view">
+        <field name="name">project.project.site.list</field>
+        <field name="model">project.project</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="site_code"/>
+                <field name="name"/>
+                <field name="partner_id" string="Client"/>
+                <field name="site_engineer_id" widget="many2one_avatar_user"/>
+                <field name="site_stage" widget="badge"/>
+                <field name="contract_value" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="site_progress" widget="progressbar"/>
+            </list>
+        </field>
+    </record>
+    <record id="site_search" model="ir.ui.view">
+        <field name="name">project.project.site.search</field>
+        <field name="model">project.project</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('site_code', 'ilike', self)]"/>
+                <field name="partner_id" string="Client"/>
+                <field name="site_engineer_id"/>
+                <filter name="running" string="Running" domain="[('site_stage', 'in', ('mobilization', 'execution'))]"/>
+                <filter name="hold" string="On Hold" domain="[('site_stage', '=', 'hold')]"/>
+                <group>
+                    <filter name="by_stage" string="Site Stage" context="{'group_by': 'site_stage'}"/>
+                    <filter name="by_client" string="Client" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_sites" model="ir.actions.act_window">
+        <field name="name">Construction Sites</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_id" ref="site_list"/>
+        <field name="search_view_id" ref="site_search"/>
+        <field name="domain">[('is_construction', '=', True)]</field>
+        <field name="context">{'default_is_construction': True}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Create your first construction site</p>
+            <p>Each site is an Odoo project with its client, contract value, phases, location and progress.</p></field>
+    </record>
+</odoo>
