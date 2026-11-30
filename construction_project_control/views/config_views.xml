@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="phase_list" model="ir.ui.view">
+        <field name="name">construction.phase.list</field>
+        <field name="model">construction.phase</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="project_id"/>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="responsible_id" widget="many2one_avatar_user"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="task_count" string="Tasks"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+    <record id="phase_form" model="ir.ui.view">
+        <field name="name">construction.phase.form</field>
+        <field name="model">construction.phase</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><field name="state" widget="statusbar" options="{'clickable': '1'}"/></header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object" name="action_view_tasks" icon="fa-tasks">
+                            <field name="task_count" widget="statinfo" string="Tasks"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Foundation"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="responsible_id"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                        </group>
+                        <group>
+                            <field name="weight"/>
+                            <field name="progress_mode" widget="radio"/>
+                            <field name="manual_progress" invisible="progress_mode != 'manual'"/>
+                            <field name="progress" widget="progressbar"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_phases" model="ir.actions.act_window">
+        <field name="name">Phases / WBS</field>
+        <field name="res_model">construction.phase</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <record id="cost_code_list" model="ir.ui.view">
+        <field name="name">construction.cost.code.list</field>
+        <field name="model">construction.cost.code</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="parent_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </tree>
+        </field>
+    </record>
+    <record id="cost_code_search" model="ir.ui.view">
+        <field name="name">construction.cost.code.search</field>
+        <field name="model">construction.cost.code</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('code', 'ilike', self), ('name', 'ilike', self)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group><filter name="by_category" string="Category" context="{'group_by': 'category'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_cost_codes" model="ir.actions.act_window">
+        <field name="name">Cost Codes</field>
+        <field name="res_model">construction.cost.code</field>
+        <field name="view_mode">tree</field>
+    </record>
+</odoo>

@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_inspection" model="ir.sequence"><field name="name">Quality Inspection</field><field name="code">construction.inspection</field><field name="prefix">QI/%(year)s/</field><field name="padding">4</field><field name="company_id" eval="False"/></record>
+    <record id="seq_incident" model="ir.sequence"><field name="name">HSE Incident</field><field name="code">construction.incident</field><field name="prefix">HSE/%(year)s/</field><field name="padding">4</field><field name="company_id" eval="False"/></record>
+    <record id="seq_rfi" model="ir.sequence"><field name="name">RFI</field><field name="code">construction.rfi</field><field name="prefix">RFI/%(year)s/</field><field name="padding">4</field><field name="company_id" eval="False"/></record>
+    <record id="seq_variation" model="ir.sequence"><field name="name">Variation Order</field><field name="code">construction.variation</field><field name="prefix">VO/%(year)s/</field><field name="padding">4</field><field name="company_id" eval="False"/></record>
+    <record id="checklist_concrete" model="construction.checklist"><field name="name">Concrete Pour</field>
+        <field name="line_ids" eval="[(0, 0, {'name': n}) for n in ['Formwork aligned and braced', 'Reinforcement as per drawing', 'Cover blocks in place', 'Embedded services fixed', 'Slump test done', 'Cubes taken', 'Curing arranged']]"/></record>
+    <record id="checklist_masonry" model="construction.checklist"><field name="name">Brick / Block Masonry</field>
+        <field name="line_ids" eval="[(0, 0, {'name': n}) for n in ['Line and level correct', 'Joints filled', 'Bond pattern correct', 'Openings as per drawing', 'Curing done']]"/></record>
+    <record id="checklist_form" model="ir.ui.view"><field name="name">construction.checklist.form</field><field name="model">construction.checklist</field>
+        <field name="arch" type="xml"><form><sheet><group><field name="name"/></group>
+            <field name="line_ids"><tree editable="bottom"><field name="sequence" widget="handle"/><field name="name"/></tree></field></sheet></form></field></record>
+    <record id="checklist_list" model="ir.ui.view"><field name="name">construction.checklist.list</field><field name="model">construction.checklist</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_checklist" model="ir.actions.act_window"><field name="name">Checklists</field><field name="res_model">construction.checklist</field><field name="view_mode">tree,form</field></record>
+    <record id="inspection_form" model="ir.ui.view"><field name="name">construction.inspection.form</field><field name="model">construction.inspection</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_done" type="object" string="Done" invisible="state != 'draft'" class="btn-primary"/><field name="state" widget="statusbar"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group><group><field name="project_id" readonly="state != 'draft'"/><field name="phase_id" readonly="state != 'draft'"/><field name="location" readonly="state != 'draft'"/></group>
+                        <group><field name="checklist_id" readonly="state != 'draft'"/><field name="date" readonly="state != 'draft'"/><field name="inspector_id" readonly="state != 'draft'"/><field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/></group></group>
+                    <field name="line_ids" readonly="state != 'draft'"><tree editable="bottom" decoration-danger="result == 'fail'"><field name="name"/><field name="result" widget="radio" options="{'horizontal': true}"/><field name="remark"/></tree></field>
+                    <field name="snag_ids" invisible="not snag_ids" readonly="1"><tree><field name="description"/><field name="state"/></tree></field>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="inspection_list" model="ir.ui.view"><field name="name">construction.inspection.list</field><field name="model">construction.inspection</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="date"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="location"/>
+                <field name="inspector_id"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_inspection" model="ir.actions.act_window"><field name="name">Quality Inspections</field><field name="res_model">construction.inspection</field><field name="view_mode">tree,form</field></record>
+    <record id="snag_form" model="ir.ui.view"><field name="name">construction.snag.form</field><field name="model">construction.snag</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_fixed" type="object" string="Mark Fixed" invisible="state != 'open'" class="btn-primary"/><button name="action_verify" type="object" string="Verify" invisible="state != 'fixed'" class="btn-primary"/><button name="action_reopen" type="object" string="Reopen" invisible="state == 'open'"/><field name="state" widget="statusbar"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="description" placeholder="e.g. Crack in plaster near window"/></h1></div>
+                    <group><group><field name="project_id"/><field name="location"/><field name="priority" widget="priority"/><field name="inspection_id" invisible="not inspection_id"/></group>
+                        <group><field name="responsible_id"/><field name="contractor_id"/><field name="date_due"/></group></group>
+                    <field name="photo_ids" widget="many2many_binary"/>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="snag_list" model="ir.ui.view"><field name="name">construction.snag.list</field><field name="model">construction.snag</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="priority" widget="priority"/>
+                <field name="description"/>
+                <field name="project_id"/>
+                <field name="location"/>
+                <field name="responsible_id"/>
+                <field name="contractor_id"/>
+                <field name="date_due"/>
+                <field name="state" widget="badge" decoration-success="state == 'verified'" decoration-warning="state == 'fixed'"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_snag" model="ir.actions.act_window"><field name="name">Snag List</field><field name="res_model">construction.snag</field><field name="view_mode">tree,form</field></record>
+    <record id="incident_form" model="ir.ui.view"><field name="name">construction.incident.form</field><field name="model">construction.incident</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_investigate" type="object" string="Investigate" invisible="state != 'open'" class="btn-primary"/><button name="action_close" type="object" string="Close" invisible="state == 'closed'"/><field name="state" widget="statusbar"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group><group><field name="project_id"/><field name="date"/><field name="kind"/><field name="severity"/></group>
+                        <group><field name="people_injured"/><field name="lost_days"/><field name="reported_by"/></group></group>
+                    <group><field name="description"/><field name="root_cause"/><field name="corrective_action"/></group>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="incident_list" model="ir.ui.view"><field name="name">construction.incident.list</field><field name="model">construction.incident</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="severity == 'high'">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="kind"/>
+                <field name="severity"/>
+                <field name="people_injured"/>
+                <field name="lost_days"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_incident" model="ir.actions.act_window"><field name="name">HSE Incidents</field><field name="res_model">construction.incident</field><field name="view_mode">tree,form</field></record>
+    <record id="drawing_form" model="ir.ui.view"><field name="name">construction.drawing.form</field><field name="model">construction.drawing</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_new_revision" type="object" string="New Revision" invisible="status == 'superseded'" class="btn-primary"/><field name="status" widget="statusbar" options="{'clickable': '1'}"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="number" placeholder="e.g. A-101"/></h1><h3><field name="title"/></h3></div>
+                    <group><group><field name="project_id"/><field name="discipline"/><field name="revision"/><field name="date"/></group>
+                        <group><field name="file" filename="filename"/><field name="filename" invisible="1"/><field name="previous_id" invisible="not previous_id"/></group></group>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="drawing_list" model="ir.ui.view"><field name="name">construction.drawing.list</field><field name="model">construction.drawing</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="status == 'superseded'">
+                <field name="number"/>
+                <field name="title"/>
+                <field name="revision"/>
+                <field name="project_id"/>
+                <field name="discipline"/>
+                <field name="date"/>
+                <field name="status"/>
+            </tree>
+        </field>
+    </record>
+    <record id="drawing_search" model="ir.ui.view"><field name="name">construction.drawing.search</field><field name="model">construction.drawing</field>
+        <field name="arch" type="xml"><search><field name="number"/><field name="title"/><field name="project_id"/>
+            <filter name="current" string="Current" domain="[('status', '!=', 'superseded')]"/>
+            <group><filter name="by_discipline" string="Discipline" context="{'group_by': 'discipline'}"/></group></search></field></record>
+    <record id="action_drawing" model="ir.actions.act_window"><field name="name">Drawings &amp; Documents</field><field name="res_model">construction.drawing</field><field name="view_mode">tree,form</field><field name="context">{'search_default_current': 1}</field></record>
+    <record id="rfi_form" model="ir.ui.view"><field name="name">construction.rfi.form</field><field name="model">construction.rfi</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_answer" type="object" string="Mark Answered" invisible="state != 'open'" class="btn-primary"/><button name="action_close" type="object" string="Close" invisible="state != 'answered'"/><field name="state" widget="statusbar"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1><h3><field name="subject"/></h3></div>
+                    <group><group><field name="project_id"/><field name="partner_id"/><field name="drawing_id"/></group>
+                        <group><field name="date"/><field name="date_due"/><field name="answer_date" invisible="not answer_date"/><field name="overdue" invisible="1"/></group></group>
+                    <div class="alert alert-danger" role="alert" invisible="not overdue">The reply is overdue.</div>
+                    <label for="question"/><field name="question"/><label for="answer"/><field name="answer"/>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="rfi_list" model="ir.ui.view"><field name="name">construction.rfi.list</field><field name="model">construction.rfi</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="overdue">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <field name="date_due"/>
+                <field name="overdue" column_invisible="1"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_rfi" model="ir.actions.act_window"><field name="name">RFIs</field><field name="res_model">construction.rfi</field><field name="view_mode">tree,form</field></record>
+    <record id="variation_form" model="ir.ui.view"><field name="name">construction.variation.form</field><field name="model">construction.variation</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_submit" type="object" string="Send to Client" invisible="state != 'draft'" class="btn-primary"/><button name="action_approve" type="object" string="Client Approved" invisible="state != 'submitted'" class="btn-primary"/><button name="action_reject" type="object" string="Rejected" invisible="state != 'submitted'"/><field name="state" widget="statusbar"/></header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1><h3><field name="title"/></h3></div>
+                    <group><group><field name="project_id" readonly="state != 'draft'"/><field name="reason"/></group>
+                        <group><field name="amount"/><field name="cost_impact"/><field name="days_impact"/><field name="approved_by_client" invisible="not approved_by_client"/><field name="approved_date" invisible="not approved_date"/><field name="currency_id" invisible="1"/></group></group>
+                    <field name="line_ids" readonly="state != 'draft'"><tree editable="bottom"><field name="name"/><field name="uom_id"/><field name="quantity"/><field name="rate"/><field name="amount" sum="Total"/><field name="currency_id" column_invisible="1"/></tree></field>
+                    <field name="description" placeholder="Why the change is needed..."/>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="variation_list" model="ir.ui.view"><field name="name">construction.variation.list</field><field name="model">construction.variation</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="title"/>
+                <field name="project_id"/>
+                <field name="reason"/>
+                <field name="amount" sum="Total"/>
+                <field name="days_impact"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_variation" model="ir.actions.act_window"><field name="name">Variation Orders</field><field name="res_model">construction.variation</field><field name="view_mode">tree,form</field></record>
+    <record id="project_form_quality" model="ir.ui.view"><field name="name">project.project.form.quality</field><field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_phases']" position="after">
+                <button class="oe_stat_button" type="object" name="action_view_snags" icon="fa-exclamation-circle" invisible="not is_construction"><field name="open_snag_count" widget="statinfo" string="Open Snags"/></button>
+                <button class="oe_stat_button" type="object" name="action_view_rfis" icon="fa-question-circle" invisible="not is_construction"><field name="open_rfi_count" widget="statinfo" string="Open RFIs"/></button>
+                <button class="oe_stat_button" type="object" name="action_view_incidents" icon="fa-medkit" invisible="not is_construction"><field name="incident_count" widget="statinfo" string="HSE"/></button>
+            </xpath>
+            <field name="contract_ref" position="after"><field name="variation_amount"/></field>
+        </field>
+    </record>
+</odoo>

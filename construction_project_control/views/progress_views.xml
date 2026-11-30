@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_work_order" model="ir.sequence">
+        <field name="name">Construction Work Order</field>
+        <field name="code">construction.work.order</field>
+        <field name="prefix">WO/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_dpr" model="ir.sequence">
+        <field name="name">Daily Progress Report</field>
+        <field name="code">construction.dpr</field>
+        <field name="prefix">DPR/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="cron_missing_dpr" model="ir.cron">
+        <field name="name">Construction: missing daily reports</field>
+        <field name="model_id" ref="model_construction_dpr"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_missing_reports()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+
+    <record id="work_order_form" model="ir.ui.view">
+        <field name="name">construction.work.order.form</field>
+        <field name="model">construction.work.order</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Mark Completed" class="btn-primary" invisible="state != 'running'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1><h3><field name="title" placeholder="e.g. Ground floor slab casting"/></h3></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="phase_id"/>
+                            <field name="supervisor_id"/>
+                            <field name="contractor_id"/>
+                        </group>
+                        <group>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="progress" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Scope" name="scope">
+                            <field name="line_ids">
+                                <tree editable="bottom">
+                                    <field name="boq_line_id"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="planned_qty"/>
+                                    <field name="done_qty"/>
+                                    <field name="progress" widget="progressbar"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Instructions" name="instructions"><field name="instructions"/></page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="work_order_list" model="ir.ui.view">
+        <field name="name">construction.work.order.list</field>
+        <field name="model">construction.work.order</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="title"/>
+                <field name="project_id"/>
+                <field name="supervisor_id" widget="many2one_avatar_user"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'" decoration-success="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_work_order" model="ir.actions.act_window">
+        <field name="name">Work Orders</field>
+        <field name="res_model">construction.work.order</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="dpr_form" model="ir.ui.view">
+        <field name="name">construction.dpr.form</field>
+        <field name="model">construction.dpr</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'submitted'"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state == 'draft'"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="engineer_id" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="weather" readonly="state != 'draft'"/>
+                            <field name="temperature" readonly="state != 'draft'"/>
+                            <field name="labour_count"/>
+                            <field name="labour_cost" groups="construction_project_control.group_construction_manager"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Work Done" name="work">
+                            <field name="work_ids" readonly="state != 'draft'">
+                                <tree editable="bottom">
+                                    <field name="work_order_line_id" optional="show"/>
+                                    <field name="boq_line_id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Labour" name="labour">
+                            <field name="labour_ids" readonly="state != 'draft'">
+                                <tree editable="bottom">
+                                    <field name="contractor_id" optional="show"/>
+                                    <field name="employee_id" optional="hide"/>
+                                    <field name="trade"/>
+                                    <field name="count" sum="Total"/>
+                                    <field name="hours"/>
+                                    <field name="daily_wage"/>
+                                    <field name="overtime_hours" optional="show"/>
+                                    <field name="overtime_rate" optional="show"/>
+                                    <field name="cost_code_id" optional="hide"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Site Log" name="log">
+                            <group>
+                                <field name="equipment_note" readonly="state != 'draft'"/>
+                                <field name="material_note" readonly="state != 'draft'"/>
+                                <field name="issues" readonly="state != 'draft'"/>
+                                <field name="safety_incidents" readonly="state != 'draft'"/>
+                                <field name="safety_note" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <field name="photo_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="dpr_list" model="ir.ui.view">
+        <field name="name">construction.dpr.list</field>
+        <field name="model">construction.dpr</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="safety_incidents > 0">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="engineer_id" widget="many2one_avatar_user"/>
+                <field name="weather"/>
+                <field name="labour_count" sum="Total"/>
+                <field name="labour_cost" sum="Total" groups="construction_project_control.group_construction_manager"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="safety_incidents" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'" decoration-success="state == 'approved'"/>
+            </tree>
+        </field>
+    </record>
+    <record id="dpr_calendar" model="ir.ui.view">
+        <field name="name">construction.dpr.calendar</field>
+        <field name="model">construction.dpr</field>
+        <field name="arch" type="xml">
+            <calendar date_start="date" color="project_id" mode="month" quick_create="0">
+                <field name="project_id"/>
+                <field name="labour_count"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="action_dpr" model="ir.actions.act_window">
+        <field name="name">Daily Reports</field>
+        <field name="res_model">construction.dpr</field>
+        <field name="view_mode">tree,calendar,form</field>
+    </record>
+
+    <record id="project_form_progress" model="ir.ui.view">
+        <field name="name">project.project.form.progress</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_phases']" position="after">
+                <button class="oe_stat_button" type="object" name="action_view_work_orders" icon="fa-wrench" invisible="not is_construction">
+                    <field name="work_order_count" widget="statinfo" string="Work Orders"/>
+                </button>
+                <button class="oe_stat_button" type="object" name="action_view_dprs" icon="fa-calendar-check-o" invisible="not is_construction">
+                    <field name="dpr_count" widget="statinfo" string="Daily Reports"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+    <record id="boq_form_progress" model="ir.ui.view">
+        <field name="name">construction.boq.form.progress</field>
+        <field name="model">construction.boq</field>
+        <field name="inherit_id" ref="boq_form"/>
+        <field name="arch" type="xml">
+            <field name="markup_percent" position="after">
+                <field name="progress" widget="progressbar" invisible="state != 'approved'"/>
+            </field>
+            <xpath expr="//field[@name='line_ids']/tree/field[@name='total']" position="after">
+                <field name="done_qty" optional="hide"/>
+                <field name="progress" widget="progressbar" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

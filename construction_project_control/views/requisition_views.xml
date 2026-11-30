@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_requisition" model="ir.sequence">
+        <field name="name">Material Requisition</field>
+        <field name="code">construction.requisition</field>
+        <field name="prefix">MR/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="location_consumption" model="stock.location">
+        <field name="name">Construction Consumption</field>
+        <field name="usage">inventory</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="requisition_form" model="ir.ui.view">
+        <field name="name">construction.requisition.form</field>
+        <field name="model">construction.requisition</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state not in ('submitted', 'second')"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state not in ('submitted', 'second')"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <button name="action_create_purchase" type="object" string="Create RFQs" class="btn-primary" invisible="state != 'approved'"/>
+                    <button name="action_create_transfer" type="object" string="Send from Store" invisible="state != 'approved'"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state not in ('rejected', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object" name="action_view_documents" icon="fa-shopping-cart"
+                                context="{'doc_model': 'purchase.order'}" invisible="not purchase_ids">
+                            <span class="o_stat_text">Purchases</span>
+                        </button>
+                        <button class="oe_stat_button" type="object" name="action_view_documents" icon="fa-truck"
+                                context="{'doc_model': 'stock.picking'}" invisible="not picking_ids">
+                            <span class="o_stat_text">Transfers</span>
+                        </button>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not over_budget">Some materials are over the remaining budget of their cost code.</div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="state != 'draft'"/>
+                            <field name="phase_id" readonly="state != 'draft'"/>
+                            <field name="requested_by" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="date_required" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="purchase_ids" invisible="1"/>
+                            <field name="picking_ids" invisible="1"/>
+                            <field name="over_budget" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state not in ('draft', 'submitted', 'second', 'approved')">
+                        <tree editable="bottom" decoration-danger="over_budget">
+                            <field name="product_id"/>
+                            <field name="name" optional="hide"/>
+                            <field name="cost_code_id"/>
+                            <field name="quantity"/>
+                            <field name="uom_id"/>
+                            <field name="price_unit"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="budget_remaining" optional="show"/>
+                            <field name="source"/>
+                            <field name="vendor_id" invisible="source != 'purchase'"/>
+                            <field name="qty_ordered" optional="show"/>
+                            <field name="over_budget" column_invisible="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </tree>
+                    </field>
+                    <group class="oe_subtotal_footer"><field name="amount"/><field name="currency_id" invisible="1"/></group>
+                    <field name="note" placeholder="Where and why the material is needed..."/>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="requisition_list" model="ir.ui.view">
+        <field name="name">construction.requisition.list</field>
+        <field name="model">construction.requisition</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="over_budget and state in ('draft', 'submitted', 'second')">
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="requested_by" widget="many2one_avatar_user"/>
+                <field name="date_required"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="over_budget" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state in ('submitted', 'second')" decoration-success="state in ('approved', 'done')"/>
+            </tree>
+        </field>
+    </record>
+    <record id="requisition_search" model="ir.ui.view">
+        <field name="name">construction.requisition.search</field>
+        <field name="model">construction.requisition</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="line_ids" string="Material" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', 'in', ('submitted', 'second'))]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="over" string="Over Budget" domain="[('over_budget', '=', True)]"/>
+                <group><filter name="by_site" string="Site" context="{'group_by': 'project_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_requisition" model="ir.actions.act_window">
+        <field name="name">Material Requisitions</field>
+        <field name="res_model">construction.requisition</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <record id="project_form_requisition" model="ir.ui.view">
+        <field name="name">project.project.form.requisition</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_phases']" position="after">
+                <button class="oe_stat_button" type="object" name="action_view_requisitions" icon="fa-cubes" invisible="not is_construction">
+                    <field name="requisition_count" widget="statinfo" string="Requisitions"/>
+                </button>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_issue_material" type="object" string="Issue Material" invisible="not is_construction"/>
+                <button name="action_report_wastage" type="object" string="Report Wastage" invisible="not is_construction"/>
+            </xpath>
+            <field name="site_address" position="before">
+                <field name="site_location_id"/>
+            </field>
+        </field>
+    </record>
+    <record id="picking_form_wastage" model="ir.ui.view">
+        <field name="name">stock.picking.form.wastage</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="picking_form_construction"/>
+        <field name="arch" type="xml">
+            <field name="construction_phase_id" position="after">
+                <field name="construction_wastage" invisible="not construction_project_id"/>
+                <field name="construction_requisition_id" invisible="not construction_requisition_id"/>
+            </field>
+        </field>
+    </record>
+    <record id="company_form_construction" model="ir.ui.view">
+        <field name="name">res.company.form.construction</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Construction" name="construction">
+                    <group>
+                        <field name="construction_mr_limit"/>
+                        <field name="construction_block_over_budget"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
