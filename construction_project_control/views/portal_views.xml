@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="portal_entry_sites" model="portal.entry"><field name="name">Construction Sites</field><field name="description">Progress, bills and variations of your projects</field><field name="url">/my/sites</field><field name="image" type="base64" file="construction_project_control/static/description/icon.png"/><field name="placeholder_count">site_count</field><field name="category">client_category</field><field name="sequence" eval="48"/></record>
+
+    <template id="portal_my_sites">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <h3 class="mt-3">Your Construction Sites</h3>
+            <div t-if="not sites" class="alert alert-info" role="status">You have no construction sites yet.</div>
+            <div class="list-group">
+                <a t-foreach="sites" t-as="s" t-attf-href="/my/sites/#{s.id}" class="list-group-item list-group-item-action">
+                    <b t-out="s.name"/> <span class="text-muted" t-out="s.site_code"/>
+                    <div class="progress mt-2" style="height:14px"><div class="progress-bar" t-attf-style="width: #{s.site_progress}%"><t t-out="round(s.site_progress)"/>%</div></div>
+                </a>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_my_site">
+        <t t-call="portal.portal_layout">
+            <div class="mt-3">
+                <div t-if="message" class="alert alert-success" role="status">Thank you, your decision was saved.</div>
+                <h3><t t-out="site.name"/> <small class="text-muted" t-out="site.site_code"/></h3>
+                <p>Stage: <b t-field="site.site_stage"/> · Contract value: <b t-field="site.contract_value"/></p>
+                <div class="progress mb-3" style="height:20px"><div class="progress-bar" t-attf-style="width: #{site.site_progress}%"><t t-out="round(site.site_progress)"/>% complete</div></div>
+                <h5>Phases</h5>
+                <table class="table table-sm">
+                    <tr t-foreach="site.phase_ids" t-as="p"><td t-out="p.name"/><td><span t-field="p.date_end"/></td><td class="text-end"><t t-out="round(p.progress)"/>%</td></tr>
+                </table>
+                <h5>Variations</h5>
+                <table class="table table-sm" t-if="variations">
+                    <tr t-foreach="variations" t-as="v">
+                        <td t-out="v.name"/><td t-out="v.title"/><td class="text-end"><span t-field="v.amount"/></td><td t-out="v.days_impact"/><td><span t-field="v.state"/></td>
+                        <td t-if="v.state == 'submitted'" class="text-nowrap">
+                            <form t-attf-action="/my/sites/#{site.id}/variation/#{v.id}/approve" method="post" class="d-inline">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="btn btn-sm btn-success">Approve</button></form>
+                            <form t-attf-action="/my/sites/#{site.id}/variation/#{v.id}/reject" method="post" class="d-inline">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="btn btn-sm btn-outline-danger">Reject</button></form>
+                        </td><td t-else=""/>
+                    </tr>
+                </table>
+                <p t-else="" class="text-muted">No variations.</p>
+                <h5>Running Bills</h5>
+                <table class="table table-sm" t-if="bills">
+                    <tr t-foreach="bills" t-as="b"><td t-out="b.name"/><td><span t-field="b.date"/></td><td class="text-end"><span t-field="b.gross_amount"/></td><td class="text-end"><span t-field="b.net_amount"/></td></tr>
+                </table>
+                <p t-else="" class="text-muted">No bills yet.</p>
+                <h5>Daily Reports</h5>
+                <div t-foreach="dprs" t-as="d" class="card mb-2 p-2">
+                    <b><t t-out="d.date"/> · <t t-out="d.labour_count"/> workers · <span t-field="d.weather"/></b>
+                    <ul class="mb-1"><li t-foreach="d.work_ids" t-as="w"><t t-out="w.name"/> <t t-if="w.qty"><t t-out="w.qty"/> <t t-out="w.uom_id.name"/></t></li></ul>
+                    <div><img t-foreach="d.photo_ids.filtered(lambda a: (a.mimetype or '').startswith('image'))" t-as="a"
+                              t-attf-src="/web/image/#{a.id}/160x120?access_token=#{a.sudo().generate_access_token()[0]}" class="me-1 mb-1 rounded" alt="Site photo"/></div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="mobile_dpr">
+        <t t-call="web.layout">
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <t t-call-assets="web.assets_frontend" t-js="false"/>
+            </t>
+            <div class="container py-3" style="max-width:520px">
+                <h3>Daily Site Report</h3>
+                <p class="text-muted" t-out="today"/>
+                <div t-if="done" class="alert alert-success" role="status">Saved as <b t-out="done.name"/>. Your manager will review it.</div>
+                <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <label class="form-label">Site</label>
+                    <select name="site_id" class="form-select mb-2" required="required">
+                        <option t-foreach="sites" t-as="s" t-att-value="s.id" t-out="s.display_name"/>
+                    </select>
+                    <label class="form-label">Weather</label>
+                    <select name="weather" class="form-select mb-2">
+                        <option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="hot">Very Hot</option>
+                        <option value="rain">Rain</option><option value="storm">Storm / Stopped</option>
+                    </select>
+                    <label class="form-label">Workers on site</label>
+                    <input type="number" name="workers" min="0" class="form-control mb-2"/>
+                    <label class="form-label">Work done today</label>
+                    <textarea name="work_done" class="form-control mb-2" rows="3"/>
+                    <label class="form-label">Problems / delays</label>
+                    <textarea name="issues" class="form-control mb-2" rows="2"/>
+                    <label class="form-label">Photos</label>
+                    <input type="file" name="photos" accept="image/*" capture="environment" multiple="multiple" class="form-control mb-3"/>
+                    <button class="btn btn-primary w-100 btn-lg">Save Report</button>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>

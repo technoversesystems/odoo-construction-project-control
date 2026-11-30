@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_subcontract" model="ir.sequence">
+        <field name="name">Subcontract</field>
+        <field name="code">construction.subcontract</field>
+        <field name="prefix">SC/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_ra_bill" model="ir.sequence">
+        <field name="name">Client RA Bill</field>
+        <field name="code">construction.ra.bill</field>
+        <field name="prefix">RA/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_ra_bill_sub" model="ir.sequence">
+        <field name="name">Subcontractor RA Bill</field>
+        <field name="code">construction.ra.bill.sub</field>
+        <field name="prefix">SRA/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="subcontract_form" model="ir.ui.view">
+        <field name="name">construction.subcontract.form</field>
+        <field name="model">construction.subcontract</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_new_bill" type="object" string="New Running Bill" class="btn-primary" invisible="state != 'running'"/>
+                    <button name="action_release_retention" type="object" string="Release Retention"
+                            invisible="state != 'closed' or retention_released" groups="construction_project_control.group_construction_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('closed', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1><h3><field name="title" placeholder="e.g. Plumbing works"/></h3></div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="project_id" readonly="state != 'draft'"/>
+                            <field name="phase_id" readonly="state != 'draft'"/>
+                            <field name="cost_code_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="retention_percent" readonly="state != 'draft'"/>
+                            <field name="tax_withheld_percent" readonly="state != 'draft'"/>
+                            <field name="advance_amount" readonly="state != 'draft'"/>
+                            <field name="advance_recovery_percent" readonly="state != 'draft'"/>
+                            <field name="retention_released" invisible="not retention_released"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Scope &amp; Rates" name="scope">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="boq_line_id" optional="show" domain="[('boq_id.project_id', '=', parent.project_id), ('display_type', '=', False)]"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="quantity"/>
+                                    <field name="rate"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount"/>
+                                <field name="billed_amount"/>
+                                <field name="retention_held"/>
+                                <field name="advance_recovered"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                        </page>
+                        <page string="Running Bills" name="bills">
+                            <field name="bill_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="gross_amount" sum="Total"/>
+                                    <field name="net_amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Terms" name="terms"><field name="terms"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="subcontract_list" model="ir.ui.view">
+        <field name="name">construction.subcontract.list</field>
+        <field name="model">construction.subcontract</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="title"/>
+                <field name="partner_id"/>
+                <field name="project_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_subcontract" model="ir.actions.act_window">
+        <field name="name">Subcontracts</field>
+        <field name="res_model">construction.subcontract</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="ra_bill_form" model="ir.ui.view">
+        <field name="name">construction.ra.bill.form</field>
+        <field name="model">construction.ra.bill</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_load_boq" type="object" string="Load BOQ Items" invisible="state != 'draft' or bill_type != 'client'"/>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve &amp; Create Invoice" class="btn-primary" invisible="state != 'submitted'"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state not in ('submitted', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state == 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="bill_type" readonly="1"/>
+                            <field name="project_id" readonly="state != 'draft' or subcontract_id"/>
+                            <field name="partner_id" readonly="state != 'draft' or subcontract_id"/>
+                            <field name="subcontract_id" invisible="not subcontract_id" readonly="1"/>
+                            <field name="move_id" invisible="not move_id"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <label for="period_from" string="Period"/>
+                            <div class="d-flex gap-2"><field name="period_from" readonly="state != 'draft'"/> - <field name="period_to" readonly="state != 'draft'"/></div>
+                            <field name="is_final" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state != 'draft'">
+                        <list editable="bottom">
+                            <field name="name"/>
+                            <field name="uom_id" optional="show"/>
+                            <field name="nos" optional="show"/>
+                            <field name="length" optional="show"/>
+                            <field name="breadth" optional="show"/>
+                            <field name="height" optional="show"/>
+                            <field name="qty" string="Qty" optional="show"/>
+                            <field name="contract_qty" optional="show"/>
+                            <field name="previous_qty"/>
+                            <field name="current_qty"/>
+                            <field name="cumulative_qty"/>
+                            <field name="rate"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                    <group class="oe_subtotal_footer">
+                        <field name="gross_amount"/>
+                        <field name="retention_percent" readonly="state != 'draft'"/>
+                        <field name="retention_amount"/>
+                        <field name="advance_amount" readonly="state != 'draft'"/>
+                        <field name="tax_withheld_percent" readonly="state != 'draft'"/>
+                        <field name="tax_withheld_amount"/>
+                        <field name="other_deduction" readonly="state != 'draft'"/>
+                        <field name="net_amount" class="oe_subtotal_footer_separator"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="ra_bill_list" model="ir.ui.view">
+        <field name="name">construction.ra.bill.list</field>
+        <field name="model">construction.ra.bill</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="bill_type"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <field name="date"/>
+                <field name="gross_amount" sum="Total"/>
+                <field name="retention_amount" sum="Total" optional="show"/>
+                <field name="net_amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_ra_bill" model="ir.actions.act_window">
+        <field name="name">Client RA Bills</field>
+        <field name="res_model">construction.ra.bill</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('bill_type', '=', 'client')]</field>
+        <field name="context">{'default_bill_type': 'client'}</field>
+    </record>
+    <record id="action_ra_bill_sub" model="ir.actions.act_window">
+        <field name="name">Subcontractor Bills</field>
+        <field name="res_model">construction.ra.bill</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('bill_type', '=', 'subcontract')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="project_form_billing" model="ir.ui.view">
+        <field name="name">project.project.form.billing</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_phases']" position="after">
+                <button class="oe_stat_button" type="object" name="action_view_subcontracts" icon="fa-handshake-o" invisible="not is_construction">
+                    <field name="subcontract_count" widget="statinfo" string="Subcontracts"/>
+                </button>
+                <button class="oe_stat_button" type="object" name="action_view_ra_bills" icon="fa-file-text-o" invisible="not is_construction">
+                    <field name="ra_bill_count" widget="statinfo" string="Client Bills"/>
+                </button>
+            </xpath>
+            <field name="contract_ref" position="after">
+                <field name="retention_percent"/>
+                <field name="billed_to_client"/>
+            </field>
+        </field>
+    </record>
+    <record id="company_form_billing" model="ir.ui.view">
+        <field name="name">res.company.form.construction.billing</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="company_form_construction"/>
+        <field name="arch" type="xml">
+            <field name="construction_block_over_budget" position="after">
+                <field name="construction_retention_receivable_id"/>
+                <field name="construction_retention_payable_id"/>
+                <field name="construction_advance_account_id"/>
+                <field name="construction_wht_account_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>

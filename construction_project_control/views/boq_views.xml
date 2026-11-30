@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_boq" model="ir.sequence">
+        <field name="name">Construction BOQ</field>
+        <field name="code">construction.boq</field>
+        <field name="prefix">BOQ/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="boq_import_form" model="ir.ui.view">
+        <field name="name">construction.boq.import.form</field>
+        <field name="model">construction.boq.import</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>Upload an Excel (.xlsx) or CSV file with these columns: Item, Description, Cost Code, Unit, Quantity,
+                    Material Rate, Labour Rate, Equipment Rate, Subcontract Rate, Overhead Rate. Rows without a quantity become sections.
+                    Tip: use Export Excel on a BOQ to get the template.</p>
+                <group>
+                    <field name="boq_id" invisible="1"/>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_boq_import" model="ir.actions.act_window">
+        <field name="name">Import BOQ Lines</field>
+        <field name="res_model">construction.boq.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="action_report_boq" model="ir.actions.report">
+        <field name="name">Bill of Quantities</field>
+        <field name="model">construction.boq</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_project_control.report_boq</field>
+        <field name="print_report_name">'BOQ - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_construction_boq"/>
+    </record>
+    <record id="boq_form" model="ir.ui.view">
+        <field name="name">construction.boq.form</field>
+        <field name="model">construction.boq</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" type="object" string="Submit for Review" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'review'"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <button name="action_revise" type="object" string="New Revision" invisible="state != 'approved'"
+                            groups="construction_project_control.group_construction_manager"/>
+                    <button name="%(action_boq_import)d" type="action" string="Import Lines" invisible="state != 'draft'"
+                            context="{'default_boq_id': id}"/>
+                    <button name="action_export_xlsx" type="object" string="Export Excel"/>
+                    <button name="%(action_report_boq)d" type="action" string="Print"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state not in ('review', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'review')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,review,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <h3><field name="title" placeholder="e.g. Main building civil works" readonly="state not in ('draft',)"/></h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="state != 'draft'"/>
+                            <field name="phase_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="revision"/>
+                            <field name="previous_id" invisible="not previous_id"/>
+                            <field name="markup_percent" readonly="state not in ('draft', 'review')"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="approved_date" invisible="not approved_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="BOQ Items" name="lines">
+                            <field name="line_ids" widget="section_and_note_one2many" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <control>
+                                        <create name="add_line" string="Add an item"/>
+                                        <create name="add_section" string="Add a section" context="{'default_display_type': 'line_section'}"/>
+                                        <create name="add_note" string="Add a note" context="{'default_display_type': 'line_note'}"/>
+                                    </control>
+                                    <field name="display_type" column_invisible="1"/>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="item_no" optional="show"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="name" widget="section_and_note_text"/>
+                                    <field name="cost_code_id" optional="show"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="quantity"/>
+                                    <field name="material_rate" optional="show"/>
+                                    <field name="labour_rate" optional="show"/>
+                                    <field name="equipment_rate" optional="show"/>
+                                    <field name="subcontract_rate" optional="hide"/>
+                                    <field name="overhead_rate" optional="hide"/>
+                                    <field name="unit_rate"/>
+                                    <field name="total" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_material"/>
+                                <field name="total_labour"/>
+                                <field name="total_equipment"/>
+                                <field name="total_subcontract"/>
+                                <field name="total_overhead"/>
+                                <field name="total_cost" class="oe_subtotal_footer_separator"/>
+                                <field name="margin_amount"/>
+                                <field name="tender_price" class="oe_subtotal_footer_separator"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="boq_list" model="ir.ui.view">
+        <field name="name">construction.boq.list</field>
+        <field name="model">construction.boq</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('superseded', 'cancel')" decoration-info="state == 'review'">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="project_id"/>
+                <field name="phase_id" optional="show"/>
+                <field name="revision" optional="hide"/>
+                <field name="date"/>
+                <field name="total_cost" sum="Total"/>
+                <field name="tender_price" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state == 'review'"/>
+            </list>
+        </field>
+    </record>
+    <record id="boq_search" model="ir.ui.view">
+        <field name="name">construction.boq.search</field>
+        <field name="model">construction.boq</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('title', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <filter name="current" string="Current" domain="[('state', 'not in', ('superseded', 'cancel'))]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <group><filter name="by_site" string="Site" context="{'group_by': 'project_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_boq" model="ir.actions.act_window">
+        <field name="name">Bills of Quantities</field>
+        <field name="res_model">construction.boq</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_current': 1}</field>
+    </record>
+
+
+    <record id="ledger_list" model="ir.ui.view">
+        <field name="name">construction.cost.ledger.list</field>
+        <field name="model">construction.cost.ledger</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date"/>
+                <field name="project_id"/>
+                <field name="phase_id" optional="show"/>
+                <field name="cost_code_id"/>
+                <field name="cost_type"/>
+                <field name="entry_type"/>
+                <field name="name"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="ledger_pivot" model="ir.ui.view">
+        <field name="name">construction.cost.ledger.pivot</field>
+        <field name="model">construction.cost.ledger</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="cost_code_id" type="row"/>
+                <field name="entry_type" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_ledger" model="ir.actions.act_window">
+        <field name="name">Cost Ledger</field>
+        <field name="res_model">construction.cost.ledger</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+
+    <record id="project_form_boq" model="ir.ui.view">
+        <field name="name">project.project.form.boq</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_phases']" position="after">
+                <button class="oe_stat_button" type="object" name="action_view_boqs" icon="fa-list-alt" invisible="not is_construction">
+                    <field name="boq_count" widget="statinfo" string="BOQs"/>
+                </button>
+            </xpath>
+            <field name="contract_value" position="after">
+                <field name="budget_total"/>
+                <field name="tender_total"/>
+            </field>
+        </field>
+    </record>
+
+    <template id="report_boq">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>Bill of Quantities <span t-field="o.name"/></h3>
+                        <p><b t-field="o.title"/><br/>Site: <span t-field="o.project_id"/>
+                            <t t-if="o.phase_id"> / <span t-field="o.phase_id"/></t><br/>
+                            Date: <span t-field="o.date"/> · Revision <span t-field="o.revision"/> · <span t-field="o.state"/></p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Item</th><th>Description</th><th>Unit</th><th class="text-end">Qty</th>
+                                <th class="text-end">Rate</th><th class="text-end">Amount</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="o.line_ids" t-as="l">
+                                    <tr t-if="l.display_type" class="fw-bold bg-light"><td t-out="l.item_no"/><td colspan="5" t-out="l.name"/></tr>
+                                    <tr t-else="">
+                                        <td t-out="l.item_no"/><td t-out="l.name"/><td t-out="l.uom_id.name"/>
+                                        <td class="text-end" t-out="l.quantity"/>
+                                        <td class="text-end"><span t-field="l.unit_rate"/></td>
+                                        <td class="text-end"><span t-field="l.total"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm w-50 ms-auto">
+                            <tr><td>Material</td><td class="text-end"><span t-field="o.total_material"/></td></tr>
+                            <tr><td>Labour</td><td class="text-end"><span t-field="o.total_labour"/></td></tr>
+                            <tr><td>Equipment</td><td class="text-end"><span t-field="o.total_equipment"/></td></tr>
+                            <tr><td>Subcontract</td><td class="text-end"><span t-field="o.total_subcontract"/></td></tr>
+                            <tr><td>Overhead</td><td class="text-end"><span t-field="o.total_overhead"/></td></tr>
+                            <tr class="fw-bold"><td>Estimated Cost</td><td class="text-end"><span t-field="o.total_cost"/></td></tr>
+                            <tr><td>Margin (<span t-field="o.markup_percent"/>%)</td><td class="text-end"><span t-field="o.margin_amount"/></td></tr>
+                            <tr class="fw-bold"><td>Tender Price</td><td class="text-end"><span t-field="o.tender_price"/></td></tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

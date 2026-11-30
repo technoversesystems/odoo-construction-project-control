@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="construction_project_control.Dashboard">
+        <div class="o_cpc_dash o_action p-3 overflow-auto h-100" t-if="this.state.data">
+            <t t-set="k" t-value="this.state.data.kpi"/>
+            <t t-set="c" t-value="this.state.data.currency"/>
+            <h3 class="mb-3">Construction Overview</h3>
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-lg-3"><div class="o_cpc_kpi card p-3"><span>Running Sites</span><b t-out="k.sites"/></div></div>
+                <div class="col-6 col-lg-3"><div class="o_cpc_kpi card p-3"><span>Contract Value</span><b><t t-out="c"/> <t t-out="this.fmt(k.contract)"/></b></div></div>
+                <div class="col-6 col-lg-3"><div class="o_cpc_kpi card p-3"><span>Billed to Clients</span><b><t t-out="c"/> <t t-out="this.fmt(k.billed)"/></b></div></div>
+                <div class="col-6 col-lg-3"><div class="o_cpc_kpi card p-3"><span>Cost / Budget</span><b><t t-out="this.fmt(k.cost)"/> / <t t-out="this.fmt(k.budget)"/></b></div></div>
+                <div class="col-6 col-lg-2"><div class="o_cpc_kpi card p-3 o_cpc_link" t-att-class="{'text-danger': k.over}" t-on-click="() => this.open('project.project', [['is_construction', '=', true]], 'Sites')"><span>Over Budget</span><b t-out="k.over"/></div></div>
+                <div class="col-6 col-lg-2"><div class="o_cpc_kpi card p-3 o_cpc_link" t-on-click="() => this.open('construction.requisition', [['state', 'in', ['submitted', 'second']]], 'To Approve')"><span>Requisitions to Approve</span><b t-out="k.mr"/></div></div>
+                <div class="col-6 col-lg-2"><div class="o_cpc_kpi card p-3 o_cpc_link" t-on-click="() => this.open('construction.snag', [['state', '!=', 'verified']], 'Open Snags')"><span>Open Snags</span><b t-out="k.snags"/></div></div>
+                <div class="col-6 col-lg-2"><div class="o_cpc_kpi card p-3 o_cpc_link" t-on-click="() => this.open('construction.rfi', [['state', '=', 'open']], 'Open RFIs')"><span>Open RFIs</span><b t-out="k.rfis"/></div></div>
+                <div class="col-6 col-lg-2"><div class="o_cpc_kpi card p-3 o_cpc_link" t-att-class="{'text-danger': k.incidents}" t-on-click="() => this.open('construction.incident', [['state', '!=', 'closed']], 'HSE')"><span>Open HSE Incidents</span><b t-out="k.incidents"/></div></div>
+                <div class="col-6 col-lg-2"><div class="o_cpc_kpi card p-3 o_cpc_link" t-on-click="() => this.open('construction.equipment', [['state', '=', 'breakdown']], 'Breakdowns')"><span>Equipment Down</span><b t-out="k.breakdowns"/></div></div>
+            </div>
+            <div class="card p-3">
+                <h5>Sites (<t t-out="k.dpr_today"/> daily reports today)</h5>
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Site</th><th>Stage</th><th style="width:20%">Progress</th><th class="text-end">Contract</th><th class="text-end">Billed</th>
+                        <th style="width:18%">Budget Used</th><th class="text-end">Snags</th><th class="text-end">RFIs</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="this.state.data.sites" t-as="s" t-key="s.id" class="o_cpc_link" t-on-click="() => this.openSite(s.id)">
+                            <td><b t-out="s.code"/> <t t-out="s.name"/></td>
+                            <td t-out="s.stage"/>
+                            <td><div class="progress" style="height:16px"><div class="progress-bar" t-attf-style="width: {{s.progress}}%" t-out="s.progress + '%'"/></div></td>
+                            <td class="text-end" t-out="this.fmt(s.contract)"/>
+                            <td class="text-end" t-out="this.fmt(s.billed)"/>
+                            <td><div class="progress" style="height:16px"><div t-attf-class="progress-bar {{s.overrun ? 'bg-danger' : 'bg-success'}}"
+                                t-attf-style="width: {{Math.min(s.used, 100)}}%" t-out="s.used + '%'"/></div></td>
+                            <td class="text-end" t-out="s.snags"/>
+                            <td class="text-end" t-out="s.rfis"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

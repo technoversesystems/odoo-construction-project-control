@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_form_job_cost" model="ir.ui.view">
+        <field name="name">project.project.form.job.cost</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_phases']" position="before">
+                <button class="oe_stat_button" type="object" name="action_view_cost_ledger" icon="fa-money" invisible="not is_construction"
+                        groups="construction_project_control.group_construction_manager">
+                    <field name="cost_used_percent" widget="statinfo" string="Budget Used %"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='construction']/group" position="after">
+                <group string="Job Cost" invisible="not is_construction" groups="construction_project_control.group_construction_manager">
+                    <group>
+                        <field name="cost_budget"/>
+                        <field name="cost_committed"/>
+                        <field name="cost_actual"/>
+                    </group>
+                    <group>
+                        <field name="cost_remaining" decoration-danger="cost_overrun"/>
+                        <field name="cost_used_percent" widget="progressbar"/>
+                        <field name="cost_overrun" invisible="not cost_overrun"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="po_form_construction" model="ir.ui.view">
+        <field name="name">purchase.order.form.construction</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="construction_project_id" readonly="state in ('purchase', 'done', 'cancel')"/>
+                <field name="construction_phase_id" invisible="not construction_project_id" readonly="state in ('purchase', 'done', 'cancel')"/>
+            </field>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
+                <field name="cost_code_id" optional="show" column_invisible="not parent.construction_project_id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="move_form_construction" model="ir.ui.view">
+        <field name="name">account.move.form.construction</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']" position="before">
+                <field name="construction_project_id" optional="hide" column_invisible="parent.move_type not in ('in_invoice', 'in_refund')"/>
+                <field name="construction_phase_id" optional="hide" column_invisible="parent.move_type not in ('in_invoice', 'in_refund')"/>
+                <field name="cost_code_id" optional="hide" column_invisible="parent.move_type not in ('in_invoice', 'in_refund')"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="picking_form_construction" model="ir.ui.view">
+        <field name="name">stock.picking.form.construction</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="construction_project_id" readonly="state in ('done', 'cancel')"/>
+                <field name="construction_phase_id" invisible="not construction_project_id" readonly="state in ('done', 'cancel')"/>
+            </field>
+            <xpath expr="//field[@name='move_ids']/list" position="inside">
+                <field name="cost_code_id" optional="show" column_invisible="not parent.construction_project_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

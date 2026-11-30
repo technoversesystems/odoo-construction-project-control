@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_dashboard" model="ir.actions.client">
+        <field name="name">Construction Dashboard</field>
+        <field name="tag">construction_project_control.dashboard</field>
+    </record>
+
+    <record id="action_report_job_cost" model="ir.actions.report">
+        <field name="name">Job Cost Sheet</field>
+        <field name="model">project.project</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_project_control.report_job_cost</field>
+        <field name="print_report_name">'Job Cost - %s' % object.name</field>
+    </record>
+    <template id="report_job_cost">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>Job Cost Sheet - <span t-out="o.site_code"/> <span t-field="o.name"/></h3>
+                        <p>Contract value: <span t-field="o.contract_value"/> · Progress: <t t-out="round(o.site_progress, 1)"/>%</p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Code</th><th>Cost Code</th><th class="text-end">Budget</th><th class="text-end">Committed</th>
+                                <th class="text-end">Actual</th><th class="text-end">Remaining</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o._job_cost_rows()" t-as="r" t-att-class="'text-danger' if r['remaining'] &lt; 0 else ''">
+                                    <td t-out="r['code']"/><td t-out="r['name']"/>
+                                    <td class="text-end"><span t-out="r['budget']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td class="text-end"><span t-out="r['committed']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td class="text-end"><span t-out="r['actual']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td class="text-end"><span t-out="r['remaining']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold"><td/><td>Total</td><td class="text-end"><span t-field="o.cost_budget"/></td><td class="text-end"><span t-field="o.cost_committed"/></td>
+                                <td class="text-end"><span t-field="o.cost_actual"/></td><td class="text-end"><span t-field="o.cost_remaining"/></td></tr></tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_ra_bill" model="ir.actions.report">
+        <field name="name">RA Bill</field>
+        <field name="model">construction.ra.bill</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_project_control.report_ra_bill</field>
+        <field name="print_report_name">'RA Bill - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_construction_ra_bill"/>
+    </record>
+    <template id="report_ra_bill">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>Running Account Bill <span t-field="o.name"/><t t-if="o.is_final"> (Final)</t></h3>
+                        <p><span t-field="o.partner_id"/> · Site: <span t-field="o.project_id"/><br/>Date: <span t-field="o.date"/>
+                            <t t-if="o.period_from"> · Period <span t-field="o.period_from"/> to <span t-field="o.period_to"/></t></p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Description</th><th>Unit</th><th class="text-end">Previous</th><th class="text-end">This Bill</th>
+                                <th class="text-end">Up to Date</th><th class="text-end">Rate</th><th class="text-end">Amount</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="l">
+                                    <td t-out="l.name"/><td t-out="l.uom_id.name"/><td class="text-end" t-out="l.previous_qty"/>
+                                    <td class="text-end" t-out="l.current_qty"/><td class="text-end" t-out="l.cumulative_qty"/>
+                                    <td class="text-end"><span t-field="l.rate"/></td><td class="text-end"><span t-field="l.amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm w-50 ms-auto">
+                            <tr class="fw-bold"><td>Work done this bill</td><td class="text-end"><span t-field="o.gross_amount"/></td></tr>
+                            <tr><td>Less retention (<t t-out="o.retention_percent"/>%)</td><td class="text-end"><span t-field="o.retention_amount"/></td></tr>
+                            <tr t-if="o.advance_amount"><td>Less advance recovery</td><td class="text-end"><span t-field="o.advance_amount"/></td></tr>
+                            <tr t-if="o.tax_withheld_amount"><td>Less tax withheld</td><td class="text-end"><span t-field="o.tax_withheld_amount"/></td></tr>
+                            <tr t-if="o.other_deduction"><td>Less other deductions</td><td class="text-end"><span t-field="o.other_deduction"/></td></tr>
+                            <tr class="fw-bold"><td>Net payable</td><td class="text-end"><span t-field="o.net_amount"/></td></tr>
+                        </table>
+                        <div class="row mt-5 text-center"><div class="col">Prepared by</div><div class="col">Checked by (Engineer)</div><div class="col">Approved by</div></div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_dpr" model="ir.actions.report">
+        <field name="name">Daily Progress Report</field>
+        <field name="model">construction.dpr</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_project_control.report_dpr</field>
+        <field name="print_report_name">'DPR - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_construction_dpr"/>
+    </record>
+    <template id="report_dpr">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>Daily Progress Report <span t-field="o.name"/></h3>
+                        <p>Site: <span t-field="o.project_id"/> · Date: <span t-field="o.date"/> · Weather: <span t-field="o.weather"/>
+                            · Engineer: <span t-field="o.engineer_id"/></p>
+                        <h5>Work Done</h5>
+                        <table class="table table-sm"><tr t-foreach="o.work_ids" t-as="w"><td t-out="w.name"/><td class="text-end"><t t-out="w.qty"/> <t t-out="w.uom_id.name"/></td></tr></table>
+                        <h5>Labour (<t t-out="o.labour_count"/> workers)</h5>
+                        <table class="table table-sm"><tr t-foreach="o.labour_ids" t-as="l"><td t-out="l.contractor_id.name or ''"/><td t-out="l.trade"/>
+                            <td class="text-end" t-out="l.count"/><td class="text-end" t-out="l.hours"/></tr></table>
+                        <p t-if="o.equipment_note"><b>Machinery:</b> <span t-field="o.equipment_note"/></p>
+                        <p t-if="o.material_note"><b>Material received:</b> <span t-field="o.material_note"/></p>
+                        <p t-if="o.issues"><b>Issues:</b> <span t-field="o.issues"/></p>
+                        <p><b>Safety incidents:</b> <t t-out="o.safety_incidents"/> <span t-field="o.safety_note"/></p>
+                        <div>
+                            <t t-foreach="o.photo_ids.filtered(lambda a: (a.mimetype or '').startswith('image'))" t-as="a">
+                                <img t-att-src="image_data_uri(a.datas)" style="width:220px;margin:4px" alt="Site photo"/>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="project_form_reports" model="ir.ui.view">
+        <field name="name">project.project.form.reports</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_form_construction"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_print_job_cost" type="object" string="Job Cost PDF" invisible="not is_construction"
+                        groups="construction_project_control.group_construction_manager"/>
+                <button name="action_export_job_cost" type="object" string="Job Cost Excel" invisible="not is_construction"
+                        groups="construction_project_control.group_construction_manager"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
