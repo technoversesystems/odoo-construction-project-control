@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_root" name="Construction" sequence="40" groups="group_construction_user"
+              web_icon="construction_project_control,static/description/icon.png"/>
+    <menuitem id="menu_dashboard" parent="menu_root" action="action_dashboard" sequence="5"/>
+    <menuitem id="menu_sites" parent="menu_root" action="action_sites" sequence="10"/>
+    <menuitem id="menu_boq" parent="menu_root" action="action_boq" sequence="20"/>
+    <menuitem id="menu_requisition" parent="menu_root" action="action_requisition" sequence="25"/>
+    <menuitem id="menu_work_order" parent="menu_root" action="action_work_order" sequence="26"/>
+    <menuitem id="menu_dpr" parent="menu_root" action="action_dpr" sequence="27"/>
+    <menuitem id="menu_equipment" parent="menu_root" action="action_equipment" sequence="27"/>
+    <menuitem id="menu_billing" parent="menu_root" name="Billing" sequence="28"/>
+    <menuitem id="menu_ra_bill" parent="menu_billing" action="action_ra_bill" sequence="1"/>
+    <menuitem id="menu_subcontract" parent="menu_billing" action="action_subcontract" sequence="2"/>
+    <menuitem id="menu_ra_bill_sub" parent="menu_billing" action="action_ra_bill_sub" sequence="3"/>
+    <menuitem id="menu_quality" parent="menu_root" name="Quality &amp; Safety" sequence="29"/>
+    <menuitem id="menu_inspection" parent="menu_quality" action="action_inspection" sequence="1"/>
+    <menuitem id="menu_snag" parent="menu_quality" action="action_snag" sequence="2"/>
+    <menuitem id="menu_incident" parent="menu_quality" action="action_incident" sequence="3"/>
+    <menuitem id="menu_docs" parent="menu_root" name="Documents" sequence="29"/>
+    <menuitem id="menu_drawing" parent="menu_docs" action="action_drawing" sequence="1"/>
+    <menuitem id="menu_rfi" parent="menu_docs" action="action_rfi" sequence="2"/>
+    <menuitem id="menu_variation" parent="menu_billing" action="action_variation" sequence="4"/>
+    <menuitem id="menu_ledger" parent="menu_root" action="action_ledger" sequence="30" groups="group_construction_manager"/>
+    <menuitem id="menu_config" parent="menu_root" name="Configuration" sequence="90" groups="group_construction_manager"/>
+    <menuitem id="menu_phases" parent="menu_config" action="action_phases" sequence="10"/>
+    <menuitem id="menu_checklist" parent="menu_config" action="action_checklist" sequence="30"/>
+    <menuitem id="menu_cost_codes" parent="menu_config" action="action_cost_codes" sequence="20"/>
+</odoo>
